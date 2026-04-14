@@ -56,8 +56,34 @@ exports.getBookings = async (req,res)=>{
 exports.createBooking = async (req,res)=>{
 
   try{
+    const { date, workerId, userId, userName, userPhone, problem } = req.body;
 
-    const booking = new Booking(req.body)
+    // Validate required fields
+    if (!date || !workerId || !userId || !userName || !userPhone || !problem) {
+      return res.status(400).json({ 
+        message: "All fields are required" 
+      });
+    }
+
+    // Validate date is not in the past
+    const bookingDate = new Date(date);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0); // Set to start of day for comparison
+
+    if (bookingDate < today) {
+      return res.status(400).json({ 
+        message: "Please select a valid future date and time" 
+      });
+    }
+
+    const booking = new Booking({
+      date,
+      workerId,
+      userId,
+      userName,
+      userPhone,
+      problem
+    });
 
     await booking.save()
 

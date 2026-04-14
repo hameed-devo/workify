@@ -18,6 +18,36 @@ export default function SearchWorkers() {
   const [phone, setPhone] = useState("")
   const [problem, setProblem] = useState("")
   const [date, setDate] = useState("")
+  const [dateError, setDateError] = useState("")
+
+  // Get today's date in YYYY-MM-DD format for min attribute
+  const getTodayDate = () => {
+    const today = new Date()
+    const year = today.getFullYear()
+    const month = String(today.getMonth() + 1).padStart(2, '0')
+    const day = String(today.getDate()).padStart(2, '0')
+    return `${year}-${month}-${day}`
+  }
+
+  // Validate date is not in the past
+  const validateDate = (selectedDate: string) => {
+    if (!selectedDate) return ""
+    
+    const selected = new Date(selectedDate)
+    const today = new Date()
+    today.setHours(0, 0, 0, 0) // Set to start of day for comparison
+    
+    if (selected < today) {
+      return "Please select a valid future date and time"
+    }
+    return ""
+  }
+
+  const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedDate = e.target.value
+    setDate(selectedDate)
+    setDateError(validateDate(selectedDate))
+  }
 
   const searchWorkers = async () => {
     if (!profession && !location) {
@@ -50,6 +80,18 @@ export default function SearchWorkers() {
       return
     }
 
+    // Validate date before submission
+    const dateValidationError = validateDate(date)
+    if (dateValidationError) {
+      setDateError(dateValidationError)
+      return
+    }
+
+    if (!name || !phone || !problem || !date) {
+      alert("Please fill in all fields")
+      return
+    }
+
     try {
       const res = await fetch("http://localhost:5000/api/bookings", {
         method: "POST",
@@ -75,6 +117,7 @@ export default function SearchWorkers() {
         setPhone("")
         setProblem("")
         setDate("")
+        setDateError("")
         setShowForm(false)
       } else {
         alert(data.message || "Failed to create booking")
@@ -321,9 +364,20 @@ export default function SearchWorkers() {
                   <input
                     type="date"
                     value={date}
-                    onChange={(e) => setDate(e.target.value)}
-                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:outline-none transition-colors"
+                    onChange={handleDateChange}
+                    min={getTodayDate()}
+                    className={`w-full px-4 py-3 border-2 rounded-xl focus:border-blue-500 focus:outline-none transition-colors ${
+                      dateError 
+                        ? 'border-red-500 focus:border-red-500' 
+                        : 'border-gray-200'
+                    }`}
                   />
+                  {dateError && (
+                    <div className="flex items-center gap-2 mt-2 text-red-600 text-sm">
+                      <AlertCircle className="h-4 w-4" />
+                      <span>{dateError}</span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex gap-3 pt-4">

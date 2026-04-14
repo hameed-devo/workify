@@ -33,7 +33,37 @@ export default function WorkerProfile() {
   const [phone, setPhone] = useState("")
   const [problem, setProblem] = useState("")
   const [date, setDate] = useState("")
+  const [dateError, setDateError] = useState("")
   const [submittingBooking, setSubmittingBooking] = useState(false)
+
+  // Get today's date in YYYY-MM-DD format for min attribute
+  const getTodayDate = () => {
+    const today = new Date()
+    const year = today.getFullYear()
+    const month = String(today.getMonth() + 1).padStart(2, '0')
+    const day = String(today.getDate()).padStart(2, '0')
+    return `${year}-${month}-${day}`
+  }
+
+  // Validate date is not in the past
+  const validateDate = (selectedDate: string) => {
+    if (!selectedDate) return ""
+    
+    const selected = new Date(selectedDate)
+    const today = new Date()
+    today.setHours(0, 0, 0, 0) // Set to start of day for comparison
+    
+    if (selected < today) {
+      return "Please select a valid future date and time"
+    }
+    return ""
+  }
+
+  const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedDate = e.target.value
+    setDate(selectedDate)
+    setDateError(validateDate(selectedDate))
+  }
 
   useEffect(() => {
     const fetchWorker = async () => {
@@ -394,88 +424,252 @@ export default function WorkerProfile() {
                   <textarea
                     placeholder="Describe the work you need done..."
                     value={problem}
-                    onChange={(e) => setProblem(e.target.value)}
-                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:outline-none transition-colors resize-none"
-                    rows={3}
-                  />
-                </div>
+    </div>
+  ) : (
+    <div className="space-y-4">
+      {worker.reviews?.map((review: any, index: number) => (
+        <div key={index} className="border-l-4 border-blue-500 pl-6 py-4 bg-gray-50 rounded-lg">
+          <div className="flex items-center justify-between mb-2">
+            <h4 className="font-semibold text-gray-900">{review.userName}</h4>
+            <div className="flex items-center gap-1">
+              {[...Array(5)].map((_, i) => (
+                <Star
+                  key={i}
+                  className={`h-4 w-4 ${
+                    i < review.rating ? "text-yellow-400 fill-current" : "text-gray-300"
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
+          <p className="text-gray-700">{review.comment}</p>
+        </div>
+      ))}
+    </div>
+  )}
+</motion.div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Preferred Date
-                  </label>
-                  <input
-                    type="date"
-                    value={date}
-                    onChange={(e) => setDate(e.target.value)}
-                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:outline-none transition-colors"
-                  />
-                </div>
+{/* Leave Review Section */}
+<motion.div
+  initial={{ opacity: 0, y: 20 }}
+  animate={{ opacity: 1, y: 0 }}
+  transition={{ delay: 0.3 }}
+  className="bg-white rounded-2xl shadow-xl p-8"
+>
+  <h2 className="text-2xl font-bold text-gray-900 mb-6">Leave a Review</h2>
+  <div className="space-y-4">
+    <div>
+      <label className="block text-sm font-medium text-gray-700 mb-2">Your Name</label>
+      <input
+        placeholder="Enter your name"
+        value={userName}
+        onChange={(e) => setUserName(e.target.value)}
+        className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:outline-none transition-colors"
+      />
+    </div>
+    <div>
+      <label className="block text-sm font-medium text-gray-700 mb-2">Rating</label>
+      <select
+        value={rating}
+        onChange={(e) => setRating(e.target.value)}
+        className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:outline-none transition-colors"
+      >
+        <option value="">Select Rating</option>
+        <option value="5">5 - Excellent</option>
+        <option value="4">4 - Good</option>
+        <option value="3">3 - Average</option>
+        <option value="2">2 - Below Average</option>
+        <option value="1">1 - Poor</option>
+      </select>
+    </div>
+    <div>
+      <label className="block text-sm font-medium text-gray-700 mb-2">Comment</label>
+      <textarea
+        placeholder="Share your experience with this worker..."
+        value={comment}
+        onChange={(e) => setComment(e.target.value)}
+        className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:outline-none transition-colors resize-none"
+        rows={4}
+      />
+    </div>
+    <button
+      onClick={submitReview}
+      disabled={submittingReview}
+      className="w-full px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl hover:from-blue-700 hover:to-purple-700 transition-all font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+    >
+      {submittingReview ? "Submitting Review..." : "Submit Review"}
+    </button>
+  </div>
+</motion.div>
 
-                <div className="flex gap-3 pt-4">
-                  <button
-                    onClick={async () => {
-                      const userId = localStorage.getItem("userId")
-                      const token = localStorage.getItem("token")
-
-                      if (!userId || !token) {
-                        alert("Please login to create a booking")
-                        return
-                      }
-
-                      setSubmittingBooking(true)
-                      try {
-                        const res = await fetch("http://localhost:5000/api/bookings", {
-                          method: "POST",
-                          headers: {
-                            "Content-Type": "application/json",
-                            "Authorization": `Bearer ${token}`
-                          },
-                          body: JSON.stringify({
-                            workerId: worker._id,
-                            userId: userId,
-                            userName: name,
-                            userPhone: phone,
-                            date: date,
-                            problem: problem
-                          })
-                        })
-
-                        const data = await res.json()
-
-                        if (res.ok) {
-                          alert("Booking Created Successfully!")
-                          setShowBooking(false)
-                          setName("")
-                          setPhone("")
-                          setProblem("")
-                          setDate("")
-                        } else {
-                          alert(data.message || "Failed to create booking")
-                        }
-                      } catch (error) {
-                        alert("Error creating booking. Please try again.")
-                      } finally {
-                        setSubmittingBooking(false)
-                      }
-                    }}
-                    disabled={submittingBooking}
-                    className="flex-1 px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl hover:from-blue-700 hover:to-purple-700 transition-all font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {submittingBooking ? "Creating Booking..." : "Confirm Booking"}
-                  </button>
-                  <button
-                    onClick={() => setShowBooking(false)}
-                    className="flex-1 px-6 py-3 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 transition-colors font-medium"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
+{/* Sidebar */}
+<div className="space-y-8">
+  {/* Hire Worker Card */}
+  <motion.div
+    initial={{ opacity: 0, x: 20 }}
+    animate={{ opacity: 1, x: 0 }}
+    transition={{ delay: 0.2 }}
+    className="bg-white rounded-2xl shadow-xl p-8 sticky top-8"
+  >
+    <h3 className="text-2xl font-bold text-gray-900 mb-6">Hire {worker.name}</h3>
+    <div className="space-y-4 mb-6">
+      <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+        <span className="text-gray-600">Hourly Rate</span>
+        <span className="font-bold text-gray-900">$25/hr</span>
+      </div>
+      <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+        <span className="text-gray-600">Availability</span>
+        <span className="font-bold text-green-600">Available</span>
+      </div>
+      <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+        <span className="text-gray-600">Response Time</span>
+        <span className="font-bold text-gray-900">Within 1 hour</span>
       </div>
     </div>
-  )
-}
+    <button
+      onClick={() => setShowBooking(true)}
+      className="w-full px-6 py-4 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl hover:from-blue-700 hover:to-purple-700 transition-all font-semibold text-lg"
+    >
+      Book Now
+    </button>
+  </motion.div>
+</div>
+</div>
+
+{/* Booking Modal */}
+{showBooking && (
+  <motion.div
+    initial={{ opacity: 0 }}
+    animate={{ opacity: 1 }}
+    className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50"
+  >
+    <motion.div
+      initial={{ scale: 0.9, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
+      className="bg-white rounded-2xl shadow-2xl w-full max-w-md"
+    >
+      <div className="bg-gradient-to-r from-blue-600 to-purple-600 p-6 rounded-t-2xl">
+        <h2 className="text-2xl font-bold text-white">
+          Book {worker.name}
+        </h2>
+        <p className="text-white/80 mt-1">
+          {worker.profession} • {worker.location}
+        </p>
+      </div>
+
+      <div className="p-6 space-y-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            Your Name
+          </label>
+          <input
+            placeholder="Enter your full name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:outline-none transition-colors"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            Phone Number
+          </label>
+          <input
+            placeholder="Enter your phone number"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:outline-none transition-colors"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            Problem Description
+          </label>
+          <textarea
+            placeholder="Describe the work you need done..."
+            value={problem}
+            onChange={(e) => setProblem(e.target.value)}
+            className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:outline-none transition-colors resize-none"
+            rows={3}
+          />
+        </div>
+        <div className="flex gap-3 pt-4">
+          <button
+            onClick={async () => {
+              const userId = localStorage.getItem("userId")
+              const token = localStorage.getItem("token")
+
+              if (!userId || !token) {
+                alert("Please login to create a booking")
+                return
+              }
+
+              // Validate date before submission
+              const dateValidationError = validateDate(date)
+              if (dateValidationError) {
+                setDateError(dateValidationError)
+                return
+              }
+
+              if (!name || !phone || !problem || !date) {
+                alert("Please fill in all fields")
+                return
+              }
+
+              setSubmittingBooking(true)
+              try {
+                const res = await fetch("http://localhost:5000/api/bookings", {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                  },
+                  body: JSON.stringify({
+                    workerId: worker._id,
+                    userId: userId,
+                    userName: name,
+                    userPhone: phone,
+                    date: date,
+                    problem: problem
+                  })
+                })
+
+                const data = await res.json()
+
+                if (res.ok) {
+                  alert("Booking Created Successfully!")
+                  setShowBooking(false)
+                  setName("")
+                  setPhone("")
+                  setProblem("")
+                  setDate("")
+                  setDateError("")
+                } else {
+                  alert(data.message || "Failed to create booking")
+                }
+              } catch (error) {
+                alert("Error creating booking. Please try again.")
+              } finally {
+                setSubmittingBooking(false)
+              }
+            }}
+            disabled={submittingBooking}
+            className="flex-1 px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl hover:from-blue-700 hover:to-purple-700 transition-all font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {submittingBooking ? "Creating Booking..." : "Confirm Booking"}
+          </button>
+          <button
+            onClick={() => setShowBooking(false)}
+            className="flex-1 px-6 py-3 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 transition-colors font-medium"
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    </motion.div>
+  </motion.div>
+)}
+</div>
+</div>
+</div>
